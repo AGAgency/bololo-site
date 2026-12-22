@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portal del restaurante</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--acf:#fff;--bg:#f2f5f7;--sf:#fff;--ink:#14202b;--mut:#5b6b78;--line:#dbe3e9;--ac:#0f766e;--nb:#fff1c2;--ni:#5c3d00;--red:#c0392b}
+@media (prefers-color-scheme:dark){:root{--bg:#0f161c;--sf:#17212a;--ink:#e8eef2;--mut:#93a4b1;--line:#27353f;--ac:#2dd4bf;--nb:#4a3a0c;--ni:#ffe08a;--red:#ff7a6b}}
+html[data-theme=light]{--bg:#f2f5f7;--sf:#fff;--ink:#14202b;--mut:#5b6b78;--line:#dbe3e9;--ac:#0f766e;--nb:#fff1c2;--ni:#5c3d00;--red:#c0392b;color-scheme:light}
+html[data-theme=dark]{--bg:#0f161c;--sf:#17212a;--ink:#e8eef2;--mut:#93a4b1;--line:#27353f;--ac:#2dd4bf;--nb:#4a3a0c;--ni:#ffe08a;--red:#ff7a6b;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs,15px)/1.45 "IBM Plex Sans",system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+button{border:1px solid var(--line);background:var(--sf);padding:8px 14px;border-radius:8px;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.on,button.pri{background:var(--ac);border-color:var(--ac);color:var(--acf)}
+button.bad{color:var(--red)}
+button.sm{padding:4px 10px;font-size:13px}
+input,select,textarea{border:1px solid var(--line);background:var(--sf);padding:8px 10px;border-radius:8px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+main{padding:18px 20px;max-width:1400px;margin:0 auto;width:100%}
+h2{font-size:17px;margin:0 0 12px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;align-items:start}
+.tk{background:var(--sf);border:2px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+.tk.next{border-color:var(--ac)}.tk.late{border-color:var(--red)}
+.tk .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.tk .num{font-size:26px;font-weight:700}
+.tk .tm{color:var(--mut)}.late .tm{color:var(--red);font-weight:600}
+.tk ul{list-style:none;margin:0 0 12px;padding:0;font-size:20px}
+.tk li{padding:6px 0;border-bottom:1px solid var(--line)}
+.tk li:last-child{border:0}
+.note{background:var(--nb);color:var(--ni);padding:5px 9px;border-radius:6px;font-size:16px;font-weight:500;margin-top:4px}
+.tk>button{width:100%;padding:14px;font-size:18px;font-weight:600}
+.tag{font-size:13px;font-weight:600;color:var(--ac)}
+.mut{color:var(--mut)}
+.wrap{overflow-x:auto;background:var(--sf);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:900px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;font-size:13px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
+.sp{flex:1}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.row2{display:flex;gap:8px}.row2 button{flex:1}
+#login{max-width:340px;margin:12vh auto;padding:24px;background:var(--sf);border:1px solid var(--line);border-radius:12px;display:grid;gap:12px}
+.err{color:var(--red);min-height:1.2em;font-size:14px}
+.demo{background:var(--nb);color:var(--ni);padding:8px 20px;font-size:14px}
+.hide{display:none!important}
+/* Modales */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto;z-index:40}
+.box{background:var(--sf);border:1px solid var(--line);border-radius:14px;width:100%;max-width:560px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow-wrap:anywhere}
+.box>*{min-width:0}
+.box .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.box.wide{max-width:780px}
+.box h2{margin:0}
+.box label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.prow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow>div:first-child{flex:1;display:grid;gap:4px}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:40px;height:40px;padding:0;font-size:20px}
+.qty span{min-width:24px;text-align:center;font-size:20px;font-weight:700}
+.tot{font-size:22px;font-weight:700}
+.cat{font-size:13px;font-weight:700;color:var(--ac);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 2px}
+#nlist{max-height:46vh;overflow-y:auto;border-top:1px solid var(--line)}
+#nsearch{width:100%}
+/* Comprobantes */
+.rec{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.rimg{max-height:66vh;overflow:auto;text-align:center;background:var(--bg);border-radius:8px;border:1px solid var(--line)}
+.rimg img{max-width:100%;cursor:zoom-in;display:inline-block}
+.rimg img.zoom{max-width:none;width:180%;cursor:zoom-out}
+.thumb{display:flex;align-items:center;gap:10px;padding:4px 12px 4px 4px;border-radius:10px}
+.thumb img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--bg);border:1px solid var(--line);display:block}
+.thumb span{font-size:13px;font-weight:600}
+.rid2{display:flex;gap:6px;align-items:center}
+.rid{font-size:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+/* Chips */
+.chip{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
+.chip.warn{background:var(--nb);color:var(--ni);border-color:transparent}
+.chip.red{color:var(--red);border-color:var(--red)}
+.chip.ok{color:var(--ac);border-color:var(--ac)}
+/* Bandeja de conversaciones */
+.inbox{display:grid;grid-template-columns:320px 1fr 290px;height:calc(100vh - 38px);height:calc(100dvh - 38px);min-height:440px;background:var(--sf);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative}
+.ilist{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+.ifilters{padding:10px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.ifilters select{min-width:0}
+.iscroll{overflow-y:auto;flex:1}
+.citem{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 12px;background:transparent}
+.citem.sel{background:color-mix(in srgb,var(--ac) 16%,transparent)}
+.citem .l1{display:flex;justify-content:space-between;gap:8px}
+.citem .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.citem .l2{color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.citem .l3{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap}
+.ithread{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ihead{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.b{max-width:78%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word}
+.b small{display:block;font-size:11px;opacity:.75;margin-top:3px}
+.b.cliente{align-self:flex-start;background:var(--sf);border:1px solid var(--line)}
+.b.ia{align-self:flex-end;background:var(--ac);color:var(--acf)}
+.b.humano{align-self:flex-end;background:var(--nb);color:var(--ni)}
+.composer{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.composer textarea{flex:1;resize:none;min-height:42px;max-height:120px}
+.banner{padding:8px 12px;background:var(--nb);color:var(--ni);font-size:14px}
+.iside{border-left:1px solid var(--line);overflow-y:auto;padding:12px;min-width:0}
+.iside .tk{padding:10px;margin-bottom:10px;border-width:1px}
+.backb,.infob{display:none}
+@media (max-width:1380px){
+  .inbox{grid-template-columns:300px 1fr}
+  .infob{display:inline-block}
+  .iside{display:none;position:fixed;right:0;top:0;bottom:0;width:min(330px,92vw);background:var(--sf);z-index:18;box-shadow:-8px 0 24px rgba(0,0,0,.25)}
+  .inbox.info .iside{display:block}
+}
+@media (max-width:900px){
+  .inbox{grid-template-columns:1fr;height:calc(100vh - 88px);height:calc(100dvh - 88px)}
+  .ithread{display:none}
+  .inbox.open .ilist{display:none}
+  .inbox.open .ithread{display:flex}
+  .backb{display:inline-block}
+  .b{max-width:90%}
+}
+.avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--bg)}
+/* Estadísticas */
+.stats{display:grid;gap:16px}
+.stats .tools{margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.kpi{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:2px;align-content:start}
+.kpi small{color:var(--mut)}
+.kpi b{font-size:22px;word-break:break-word}
+.up{color:#16a34a!important}.dn{color:var(--red)!important}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{margin:0 0 12px}
+.cv{position:relative;height:300px}
+.cols2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.dn2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;align-items:center}
+.dn2 .cv{height:240px}
+.lgs{max-height:260px;overflow:auto}
+.lg{display:grid;grid-template-columns:14px 1fr auto auto;gap:8px;align-items:center;padding:4px 0;font-size:14px}
+.lg i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.wrap.tall{max-height:420px;overflow-y:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:14px}
+/* Configuración y resumen IA */
+.cfg{display:grid;gap:14px;max-width:760px}
+.cfg .card h2{margin:0 0 10px;font-size:16px}
+.crow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.crow:first-of-type{border-top:0}
+.crow small{display:block;color:var(--mut)}
+.crow input[type=text],.crow select{min-width:180px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--sf)}
+.crow input[type=checkbox]{width:20px;height:20px;accent-color:var(--ac)}
+.crow input[type=range]{accent-color:var(--ac);width:180px}
+.swr{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.swb{width:30px;height:30px;border-radius:50%;padding:0;border:2px solid var(--line)}
+.swb.sel{outline:3px solid var(--ink);outline-offset:2px}
+.swr input[type=color]{width:34px;height:34px;padding:0;border:0;background:none;cursor:pointer}
+.pers{display:flex;flex-wrap:wrap;gap:8px}
+.aiout{line-height:1.55}
+.aiout p{margin:6px 0}
+.aiout ul{margin:6px 0;padding-left:20px}
+.aiout h3{font-size:15px;margin:14px 0 4px}
+/* Asistente IA (estilo Gemini) */
+.aibox{background:var(--sf);border:1px solid var(--line);border-radius:24px;width:100%;max-width:860px;height:min(86vh,780px);height:min(86dvh,780px);display:flex;flex-direction:column;overflow:hidden;margin:auto}
+.aih{display:flex;align-items:center;gap:10px;padding:14px 18px;flex:none}
+.aih b{font-size:17px;font-weight:600;flex:1}
+.aih button{border:0;background:transparent;padding:8px;border-radius:50%;line-height:0}
+.aih button:hover{background:var(--bg)}
+.spk{width:26px;height:26px;flex:none}
+.aipr{display:flex;gap:6px;padding:0 18px 10px;flex-wrap:wrap;flex:none;align-items:center}
+.aipr small{color:var(--mut);margin-right:2px}
+.aipr button{border-radius:999px;padding:5px 12px;font-size:13px}
+.aisc{flex:1;overflow-y:auto;padding:6px 18px 12px;display:flex;flex-direction:column;gap:18px}
+.aihero{margin:auto 0;padding:10px 0}
+.aihi{font-size:34px;line-height:1.15;font-weight:600;background:linear-gradient(90deg,#4285f4,#9b72cb 55%,#d96570);-webkit-background-clip:text;background-clip:text;color:transparent;display:inline-block}
+.aihi2{font-size:30px;line-height:1.2;font-weight:500;color:var(--mut);margin-top:2px}
+.aisg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:26px}
+.aisg button{text-align:left;border:0;background:var(--bg);border-radius:16px;padding:14px 16px;min-height:64px;transition:transform .15s}
+.aisg button:hover{transform:translateY(-2px)}
+.aiu{align-self:flex-end;max-width:82%;background:var(--bg);border-radius:20px 20px 6px 20px;padding:10px 16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.aia{display:flex;gap:12px;align-items:flex-start;animation:aiin .3s ease}
+.aia .spk{margin-top:2px}
+.aiu{animation:aiin .25s ease}
+.aitx{flex:1;min-width:0;line-height:1.6;overflow-wrap:anywhere}
+.aitx p{margin:6px 0}.aitx ul{margin:6px 0;padding-left:20px}.aitx h3{font-size:15px;margin:12px 0 4px}
+.aitx.err{color:var(--red)}
+.aimt{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:12px;color:var(--mut);flex-wrap:wrap}
+.aimt button{border:0;background:transparent;padding:4px 8px;border-radius:8px;font-size:12px;color:var(--mut)}
+.aimt button:hover{background:var(--bg);color:var(--ink)}
+.aith .spk{animation:aispin 1.6s linear infinite}
+.aibar{height:12px;border-radius:6px;margin:8px 0;background:linear-gradient(90deg,var(--bg) 20%,color-mix(in srgb,#9b72cb 35%,var(--bg)) 50%,var(--bg) 80%);background-size:200% 100%;animation:aish 1.4s linear infinite}
+.aicm{display:flex;align-items:flex-end;gap:8px;margin:0 14px 6px;background:var(--bg);border-radius:28px;padding:8px 8px 8px 18px;flex:none}
+.aicm textarea{flex:1;border:0;outline:0;background:transparent;resize:none;max-height:120px;min-height:24px;padding:6px 0;line-height:1.4;font:inherit}
+.aicm button{width:38px;height:38px;border-radius:50%;padding:0;border:0;background:linear-gradient(135deg,#4285f4,#9b72cb 60%,#d96570);color:#fff;display:grid;place-items:center;flex:none}
+.aicm button:disabled{opacity:.4}
+.aift{font-size:11.5px;color:var(--mut);text-align:center;padding:2px 14px 12px;flex:none}
+.aibtn{border:1.5px solid transparent!important;background:linear-gradient(var(--sf),var(--sf)) padding-box,linear-gradient(90deg,#4285f4,#9b72cb,#d96570) border-box!important;display:inline-flex;align-items:center;gap:6px}
+@keyframes aiin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes aispin{to{transform:rotate(360deg)}}
+@keyframes aish{to{background-position:-200% 0}}
+@media (max-width:700px){.modal:has(.aibox){padding:0}.aibox{border-radius:0;height:100vh;height:100dvh;max-width:none}.aisg{grid-template-columns:1fr}.aihi{font-size:28px}.aihi2{font-size:24px}.aiu{max-width:90%}}
+/* Asistente acoplado al espacio del menú */
+#aidk{display:none}
+@media (min-width:901px){
+  #aidk{display:block}
+  .modal.dock{inset:0 0 0 250px;background:var(--bg);padding:18px;align-items:stretch;overflow:hidden}
+  #app.collapsed ~ .modal.dock{left:68px}
+  .modal.dock .aibox{max-width:none;height:100%;margin:0;border-radius:16px}
+  .modal.dock .aipr,.modal.dock .aisc,.modal.dock .aift{padding-left:max(18px,calc(50% - 430px));padding-right:max(18px,calc(50% - 430px))}
+  .modal.dock .aicm{margin-left:max(14px,calc(50% - 426px));margin-right:max(14px,calc(50% - 426px))}
+}
+/* Menú lateral */
+#app{display:flex;min-height:100vh}
+#side{width:250px;flex:none;position:sticky;top:0;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--sf);border-right:1px solid var(--line);transition:width .2s ease;z-index:30}
+.content{flex:1;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;padding:0 14px;height:56px;border-bottom:1px solid var(--line);font-size:16px;flex:none}
+.logo{width:32px;height:32px;border-radius:9px;background:var(--ac);color:var(--acf);display:grid;place-items:center;font-size:15px;font-weight:700;flex:none}
+#nav{display:flex;flex-direction:column;gap:4px;padding:10px;flex:1;overflow-y:auto}
+#nav .nv{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;padding:10px 12px;border-radius:10px;position:relative}
+#nav .nv:hover{background:var(--bg)}
+#nav .nv.on{background:var(--ac);color:var(--acf)}
+.ic{width:20px;height:20px;flex:none}
+.lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sfoot{padding:10px;border-top:1px solid var(--line);display:grid;gap:8px;flex:none}
+.sb{display:flex;align-items:center;gap:12px;width:100%;text-align:left}
+#who{font-size:13px;padding:0 4px}
+#colb .ic{transition:transform .2s}
+.topbar,#bd{display:none}
+@media (min-width:901px){
+  #app.collapsed #side{width:68px}
+  #app.collapsed .lb,#app.collapsed .brand b,#app.collapsed #who{display:none}
+  #app.collapsed .brand{justify-content:center;padding:0}
+  #app.collapsed .sb,#app.collapsed #nav .nv{justify-content:center;padding-left:0;padding-right:0}
+  #app.collapsed #nav .nv .chip{position:absolute;top:2px;right:6px;padding:0 5px;font-size:10px}
+  #app.collapsed #colb .ic{transform:rotate(180deg)}
+}
+@media (max-width:900px){
+  #colb{display:none}
+  #side{position:fixed;left:0;top:0;bottom:0;height:auto;width:270px;transform:translateX(-100%);transition:transform .22s ease}
+  #app.menu #side{transform:none;box-shadow:8px 0 28px rgba(0,0,0,.3)}
+  #app.menu #bd{display:block;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:25}
+  .topbar{display:flex;align-items:center;gap:10px;height:56px;padding:0 12px;background:var(--sf);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:15}
+  .topbar b{font-size:16px}
+  .topbar button{padding:6px 8px;line-height:0}
+  main{padding:12px}
+}
+@media (max-width:600px){.modal{padding:10px}}
+</style>
+</head>
+<body>
+<div id="demo" class="demo hide">Modo demostración con datos de ejemplo. Pega tu URL y tu clave anon en el script para conectar Supabase.</div>
+
+<div id="login" class="hide">
+  <b style="font-size:19px">Portal del restaurante</b>
+  <input id="email" type="email" placeholder="Correo" autocomplete="username">
+  <input id="pass" type="password" placeholder="Contraseña" autocomplete="current-password">
+  <div id="lerr" class="err"></div>
+  <button class="pri" onclick="signIn()">Entrar</button>
+</div>
+
+<div id="app" class="hide">
+  <aside id="side">
+    <div class="brand"><span class="logo" id="brandLogo">M</span><b id="brandName">Mrs Chuzo</b></div>
+    <nav id="nav"></nav>
+    <div class="sfoot">
+      <button class="pri sb" title="Nuevo pedido" onclick="openNew();closeMenu()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span class="lb">Nuevo pedido</span></button>
+      <div id="who" class="mut"></div>
+      <button class="sb" title="Actualizar" onclick="load(true)"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg><span class="lb">Actualizar</span></button>
+      <button class="sb" id="out" title="Salir" onclick="signOut()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span class="lb">Salir</span></button>
+      <button class="sb" id="colb" title="Contraer o expandir menú" onclick="toggleSide()"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg><span class="lb">Contraer menú</span></button>
+    </div>
+  </aside>
+  <div id="bd" onclick="closeMenu()"></div>
+  <div class="content">
+    <div class="topbar"><button onclick="openMenu()" aria-label="Abrir menú"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button><b id="ttl"></b></div>
+    <main id="view"></main>
+  </div>
+</div>
+
+<div id="modal" class="modal hide">
+  <div class="box">
+    <h2>Nuevo pedido (en el local)</h2>
+    <input id="nsearch" type="search" placeholder="Buscar producto (chuzo, perro, jugo...)" oninput="filterMenu()" autocomplete="off">
+    <div id="nlist"></div>
+    <div id="nsum" class="mut"></div>
+    <label>Cliente o mesa <input id="nname" placeholder="Ej: Mesa 4 (si lo dejas vacío: Mostrador)"></label>
+    <label>Dirección o entrega <input id="naddr" placeholder="Si lo dejas vacío: En el local"></label>
+    <label>Nota general del pedido <input id="nnotes" placeholder="Ej: todo para llevar"></label>
+    <label>Forma de pago
+      <select id="npay">
+        <option value="efectivo">Efectivo (se cobra en caja)</option>
+        <option value="nequi">Nequi (caja confirma el pago)</option>
+      </select>
+    </label>
+    <div class="tot">Total: <span id="ntot">$0</span></div>
+    <div id="nerr" class="err"></div>
+    <div class="row2"><button onclick="closeNew()">Cancelar</button><button class="pri" id="nsend" onclick="sendNew()">Crear pedido</button></div>
+  </div>
+</div>
+
+<!-- Visor de comprobante -->
+<div id="rmodal" class="modal hide" onclick="if(event.target===this)closeM('rmodal')"><div class="box wide" id="rbody"></div></div>
+<!-- Detalle de contacto -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4285f4"/><stop offset=".55" stop-color="#9b72cb"/><stop offset="1" stop-color="#d96570"/></linearGradient></defs></svg>
+<div id="aimodal" class="modal hide" onclick="if(event.target===this&&!this.classList.contains('dock'))closeM('aimodal')"><div class="aibox" id="aibody"></div></div>
+<div id="cmodal" class="modal hide" onclick="if(event.target===this)closeM('cmodal')"><div class="box wide" id="cbody"></div></div>
+
+<script>
+// ===== CONFIGURACIÓN (Supabase > Project Settings > API). Usa SOLO la clave "anon public". =====
+// La URL va SIN barra al final, ej: https://abcdxyz.supabase.co
+const SUPABASE_URL = 'https://habjzxrzpqdlsdzydabl.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Seahw3U2x5B3L4yYqcHllA_3VuKO6O6';
+// ================================================================================================
+
+const DEMO = SUPABASE_ANON_KEY.startsWith('TU_');
+const LABEL = {por_confirmar:'Por confirmar pago',en_cola:'En cola',preparando:'Preparando',listo:'Listo',entregado:'Entregado',cancelado:'Cancelado'};
+const TABS = {
+  cocina:['cocina','config'],
+  caja:['caja','cocina','chats','contactos','config'],
+  admin:['cocina','caja','chats','contactos','pedidos','estadisticas','config']
+};
+const NAMES = {cocina:'Cocina', caja:'Caja', chats:'Conversaciones', contactos:'Contactos', pedidos:'Pedidos', estadisticas:'Estadísticas', config:'Configuración'};
+const ICONS = {"cocina": "<path d=\"M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z\"/>", "caja": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><line x1=\"2\" y1=\"10\" x2=\"22\" y2=\"10\"/>", "chats": "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>", "contactos": "<path d=\"M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M23 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "pedidos": "<line x1=\"8\" y1=\"6\" x2=\"21\" y2=\"6\"/><line x1=\"8\" y1=\"12\" x2=\"21\" y2=\"12\"/><line x1=\"8\" y1=\"18\" x2=\"21\" y2=\"18\"/><line x1=\"3\" y1=\"6\" x2=\"3.01\" y2=\"6\"/><line x1=\"3\" y1=\"12\" x2=\"3.01\" y2=\"12\"/><line x1=\"3\" y1=\"18\" x2=\"3.01\" y2=\"18\"/>", "config": "<line x1=\"4\" y1=\"21\" x2=\"4\" y2=\"14\"/><line x1=\"4\" y1=\"10\" x2=\"4\" y2=\"3\"/><line x1=\"12\" y1=\"21\" x2=\"12\" y2=\"12\"/><line x1=\"12\" y1=\"8\" x2=\"12\" y2=\"3\"/><line x1=\"20\" y1=\"21\" x2=\"20\" y2=\"16\"/><line x1=\"20\" y1=\"12\" x2=\"20\" y2=\"3\"/><line x1=\"1\" y1=\"14\" x2=\"7\" y2=\"14\"/><line x1=\"9\" y1=\"8\" x2=\"15\" y2=\"8\"/><line x1=\"17\" y1=\"16\" x2=\"23\" y2=\"16\"/>", "estadisticas": "<line x1=\"18\" y1=\"20\" x2=\"18\" y2=\"10\"/><line x1=\"12\" y1=\"20\" x2=\"12\" y2=\"4\"/><line x1=\"6\" y1=\"20\" x2=\"6\" y2=\"14\"/>"};
+const ic = p => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+let sb, role, tab, orders = [], seen = null, f = {q:'', st:'todos', from:'', to:''};
+let menu = [], cart = {};
+// Conversaciones y contactos
+let convs = [], convErr = '', curChat = null, msgsList = [], sending = false, convTimer = null;
+let convF = {q:'', canal:'todos', st:'todos'}, ctF = {q:'', canal:'todos'};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => '$' + Number(n || 0).toLocaleString('es-CO');
+const mins = t => Math.max(0, Math.round((Date.now() - new Date(t)) / 60000));
+const dt = s => new Date(s).toLocaleString('es-CO', {dateStyle:'short', timeStyle:'short'});
+// ---------- configuración (se guarda en este navegador) ----------
+const CFG_DEF = {theme:'auto', accent:'', fs:15, name:'Mrs Chuzo', refresh:30, sound:true, volume:70, s_conf:null, s_cola:null, s_listo:null, s_chat:null};
+let CFG = {...CFG_DEF};
+try { Object.assign(CFG, JSON.parse(localStorage.getItem('portalCfg') || '{}')); } catch (e) {}
+const cfgSave = () => { try { localStorage.setItem('portalCfg', JSON.stringify(CFG)); } catch (e) {} };
+const SWATCHES = [['Verde azulado','#0f766e'],['Azul','#2563eb'],['Violeta','#7c3aed'],['Rosa','#db2777'],['Rojo','#dc2626'],['Naranja','#ea580c'],['Ámbar','#d97706'],['Verde','#16a34a']];
+function onColor(hex){
+  const h = hex.replace('#',''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  const r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  return (r * 299 + g * 587 + b * 114) / 1000 >= 150 ? '#10202b' : '#ffffff';
+}
+function applyCfg(){
+  const h = document.documentElement;
+  if (CFG.theme === 'light' || CFG.theme === 'dark') h.dataset.theme = CFG.theme; else delete h.dataset.theme;
+  if (CFG.accent){ h.style.setProperty('--ac', CFG.accent); h.style.setProperty('--acf', onColor(CFG.accent)); }
+  else { h.style.removeProperty('--ac'); h.style.removeProperty('--acf'); }
+  h.style.setProperty('--fs', (Number(CFG.fs) || 15) + 'px');
+  const nm = String(CFG.name || '').trim() || 'Mrs Chuzo';
+  const bn = document.getElementById('brandName'), bl = document.getElementById('brandLogo');
+  if (bn) bn.textContent = nm; if (bl) bl.textContent = nm[0].toUpperCase();
+  document.title = nm + ' · Portal';
+}
+applyCfg();
+
+// Sonidos: 1 pitido = pedido por confirmar, 2 = nuevo en cocina, 3 = pedido listo
+const SND_DEF = {conf:['caja','admin'], cola:['cocina','admin'], listo:['caja','admin'], chat:['caja','admin']};
+const sndOn = k => CFG['s_' + k] == null ? (SND_DEF[k] || []).includes(role) : !!CFG['s_' + k];
+const snd = k => !!CFG.sound && sndOn(k);
+let actx = null, beepFree = 0;
+function unlockAudio(){ try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {} }
+['click','keydown','touchstart'].forEach(ev => document.addEventListener(ev, unlockAudio, {once:true}));
+function beep(n = 1, freq = 880){
+  try {
+    unlockAudio(); if (!actx) return;
+    const vol = Math.max(0.02, Math.min(1, (Number(CFG.volume) || 70) / 100));
+    let t = Math.max(actx.currentTime + 0.05, beepFree);
+    for (let i = 0; i < n; i++, t += 0.32){
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.25);
+    }
+    beepFree = t + 0.35; // los grupos de pitidos no se pisan
+  } catch (e) {}
+}
+let refTmr = null;
+function setRefresh(){
+  clearInterval(refTmr);
+  refTmr = setInterval(() => { if (!DEMO) load(); else render(); }, (Number(CFG.refresh) || 30) * 1000);
+}
+function cfgSet(k, v){
+  CFG[k] = v; cfgSave(); applyCfg();
+  if (k === 'refresh') setRefresh();
+  if (tab === 'config'){ const y = window.scrollY; configView(); window.scrollTo(0, y); }
+}
+function cfgSide(on){
+  $('app').classList.toggle('collapsed', on);
+  try { localStorage.setItem('sideCollapsed', on ? '1' : '0'); } catch (e) {}
+}
+function cfgReset(){
+  if (!confirm('¿Restablecer toda la configuración a los valores originales?')) return;
+  CFG = {...CFG_DEF}; cfgSave(); applyCfg(); setRefresh(); cfgSide(false); configView();
+}
+function configView(){
+  const sw = SWATCHES.map(([n, c]) => `<button class="swb ${CFG.accent === c ? 'sel' : ''}" style="background:${c}" title="${n}" aria-label="${n}" onclick="cfgSet('accent','${c}')"></button>`).join('');
+  const sel = (k, o, num) => `<select onchange="cfgSet('${k}',${num ? 'Number(this.value)' : 'this.value'})">${o.map(([v, l]) => `<option value="${v}" ${String(CFG[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const tg = (k, t, sub, n) => `<div class="crow"><div>${t}<small>${sub}</small></div><div style="display:flex;gap:8px;align-items:center"><button class="sm" onclick="beep(${n})">Probar</button><input type="checkbox" ${sndOn(k) ? 'checked' : ''} onchange="cfgSet('s_${k}',this.checked)" aria-label="${t}"></div></div>`;
+  $('view').innerHTML = `<div class="cfg" id="cfgRoot">
+    <div class="card"><h2>Apariencia</h2>
+      <div class="crow"><div>Tema<small>Claro, oscuro o según tu dispositivo</small></div>${sel('theme', [['auto','Automático'],['light','Claro'],['dark','Oscuro']])}</div>
+      <div class="crow"><div>Color principal<small>Botones, menú y burbujas</small></div>
+        <div class="swr">${sw}<input type="color" value="${CFG.accent || '#0f766e'}" onchange="cfgSet('accent',this.value)" aria-label="Color personalizado"><button class="sm" onclick="cfgSet('accent','')">Predeterminado</button></div></div>
+      <div class="crow"><div>Tamaño del texto<small>Útil en tablets o pantallas pequeñas</small></div>${sel('fs', [[15,'Normal'],[17,'Grande'],[19,'Muy grande']], true)}</div>
+      <div class="crow"><div>Nombre del local<small>Se muestra en el menú lateral</small></div><input type="text" maxlength="30" value="${esc(CFG.name)}" oninput="CFG.name=this.value;cfgSave();applyCfg()"></div>
+      <div class="crow"><div>Menú lateral contraído<small>Solo iconos (en computador)</small></div><input type="checkbox" ${$('app').classList.contains('collapsed') ? 'checked' : ''} onchange="cfgSide(this.checked)" aria-label="Menú contraído"></div>
+    </div>
+    <div class="card"><h2>Sonidos</h2>
+      <div class="crow"><div>Activar sonidos<small>Si no suena, toca cualquier parte de la pantalla una vez: el navegador lo exige</small></div><input type="checkbox" ${CFG.sound ? 'checked' : ''} onchange="cfgSet('sound',this.checked)" aria-label="Activar sonidos"></div>
+      <div class="crow"><div>Volumen</div><input type="range" min="10" max="100" step="5" value="${CFG.volume}" oninput="CFG.volume=+this.value;cfgSave()" onchange="beep(1)"></div>
+      ${tg('conf', '1 pitido: pedido por confirmar', 'Nuevo pedido esperando pago o confirmación', 1)}
+      ${tg('cola', '2 pitidos: pedido nuevo en cocina', 'Un pedido entró a la cola de cocina', 2)}
+      ${tg('listo', '3 pitidos: pedido listo', 'Un pedido quedó listo para entregar o recoger', 3)}
+      ${tg('chat', 'Aviso de chat que necesita una persona', 'Un solo pitido grave', 1)}
+      <div class="mut" style="font-size:12px;margin-top:6px">Los valores iniciales dependen de tu rol. Esta configuración se guarda solo en este dispositivo.</div>
+    </div>
+    <div class="card"><h2>Datos</h2>
+      <div class="crow"><div>Actualización automática<small>Cada cuánto se refrescan los pedidos</small></div>${sel('refresh', [[15,'15 segundos'],[30,'30 segundos'],[60,'1 minuto'],[120,'2 minutos']], true)}</div>
+    </div>
+    <div><button class="bad" onclick="cfgReset()">Restablecer configuración</button></div>
+  </div>`;
+}
+
+// ---------- asistente IA (estilo Gemini) ----------
+const AIP = {hoy:'Hoy', ayer:'Ayer', '7d':'7 días', '30d':'30 días', '90d':'90 días'};
+const AIS = [
+  ['Resumen del periodo', null],
+  ['¿Cuál es mi producto estrella y cuál se vende menos?', '¿Cuál es mi producto estrella y cuál se vende menos?'],
+  ['¿A qué horas vendo más?', '¿A qué horas vendo más y a qué horas casi no vendo?'],
+  ['¿Cómo van las cancelaciones y los pagos?', '¿Cómo van las cancelaciones y los pagos pendientes o rechazados?'],
+  ['¿Qué debería mejorar?', '¿Qué debería mejorar según estos datos?'],
+  ['Compara con el periodo anterior', 'Compárame este periodo con el anterior: ¿en qué mejoré y en qué empeoré?']
+];
+const SPK = c => `<svg class="spk ${c || ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.5 5.5 4.5 9.5 10 10-5.5.5-9.5 4.5-10 10-.5-5.5-4.5-9.5-10-10 5.5-.5 9.5-4.5 10-10z" fill="url(#gg)"/></svg>`;
+let aiMsgs = [], aiBusy = false, aiPer = '7d';
+function fmtAI(t){
+  const b = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  let html = '', list = false;
+  for (const raw of esc(t).split('\n')){
+    const li = raw.match(/^\s*[-*•]\s+(.*)/), h = raw.match(/^\s*#{1,3}\s+(.*)/);
+    if (li){ if (!list){ html += '<ul>'; list = true; } html += '<li>' + b(li[1]) + '</li>'; continue; }
+    if (list){ html += '</ul>'; list = false; }
+    if (h) html += '<h3>' + b(h[1]) + '</h3>'; else if (raw.trim()) html += '<p>' + b(raw) + '</p>';
+  }
+  return html + (list ? '</ul>' : '');
+}
+function openAI(){
+  if (!$('aisc')){
+    $('aibody').innerHTML = `<div class="aih">${SPK()}<b>Asistente de ventas</b>
+        <button id="aidk" onclick="aiDock()"></button>
+        <button onclick="aiReset()" title="Nueva conversación" aria-label="Nueva conversación"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+        <button onclick="closeM('aimodal')" title="Cerrar" aria-label="Cerrar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
+      <div class="aipr" id="aipr"></div>
+      <div class="aisc" id="aisc"></div>
+      <div class="aicm"><textarea id="aiq" rows="1" maxlength="500" placeholder="Pregunta algo sobre tus ventas…" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();aiSend()}"></textarea>
+        <button id="aisend" onclick="aiSend()" aria-label="Enviar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg></button></div>
+      <div class="aift">La IA puede equivocarse. Verifica las cifras importantes en los gráficos.</div>`;
+  }
+  $('aimodal').classList.toggle('dock', !!CFG.aiDock);
+  aiDockUi(); aiChips(); aiRender();
+  $('aimodal').classList.remove('hide');
+  setTimeout(() => { const q = $('aiq'); if (q && window.innerWidth > 700) q.focus(); }, 50);
+}
+function aiDockUi(){
+  const on = $('aimodal').classList.contains('dock'), b = $('aidk'); if (!b) return;
+  b.title = b.ariaLabel = on ? 'Volver a ventana flotante' : 'Ocupar el espacio de la página';
+  b.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${on
+    ? '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>'
+    : '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>'}</svg>`;
+}
+function aiDock(){
+  const m = $('aimodal'), on = !m.classList.contains('dock');
+  m.classList.toggle('dock', on); CFG.aiDock = on; cfgSave(); aiDockUi();
+}
+function aiChips(){
+  $('aipr').innerHTML = '<small>Periodo:</small>' + Object.entries(AIP).map(([k, v]) => `<button class="${k === aiPer ? 'on' : ''}" onclick="aiPer='${k}';aiChips()">${v}</button>`).join('');
+}
+function aiRender(){
+  const el = $('aisc'); if (!el) return;
+  let h = '';
+  if (!aiMsgs.length && !aiBusy){
+    h = `<div class="aihero"><div class="aihi">Hola</div><div class="aihi2">¿Qué quieres saber de tu negocio?</div>
+      <div class="aisg">${AIS.map((x, i) => `<button onclick="aiSug(${i})">${esc(x[0])}</button>`).join('')}</div></div>`;
+  } else {
+    aiMsgs.forEach((m, i) => {
+      if (m.r === 'user') h += `<div class="aiu">${esc(m.t)}</div>`;
+      else h += `<div class="aia">${SPK()}<div style="flex:1;min-width:0"><div class="aitx ${m.err ? 'err' : ''}">${m.err ? esc(m.t) : fmtAI(m.t)}</div>
+        <div class="aimt">${m.per ? `<span>${esc(m.per)}</span>·` : ''}<button onclick="aiCopy(${i},this)">Copiar</button>${i === aiMsgs.length - 1 ? '<button onclick="aiRegen()">Regenerar</button>' : ''}</div></div></div>`;
+    });
+    if (aiBusy) h += `<div class="aia aith">${SPK()}<div style="flex:1"><div class="aibar" style="width:92%"></div><div class="aibar" style="width:78%"></div><div class="aibar" style="width:55%"></div></div></div>`;
+  }
+  el.innerHTML = h;
+  el.scrollTop = el.scrollHeight;
+  const sb2 = $('aisend'); if (sb2) sb2.disabled = aiBusy;
+}
+function aiSug(i){ aiAsk(AIS[i][1], AIS[i][0]); }
+function aiSend(){
+  const q = $('aiq'); const v = q.value.trim(); if (!v) return;
+  q.value = ''; q.style.height = 'auto'; aiAsk(v, v);
+}
+function aiReset(){ if (aiBusy) return; aiMsgs = []; aiRender(); }
+function aiCopy(i, btn){ copyTxt(aiMsgs[i].t, btn); }
+function aiRegen(){
+  if (aiBusy || aiMsgs.length < 2) return;
+  const u = aiMsgs[aiMsgs.length - 2]; if (u.r !== 'user') return;
+  aiMsgs.splice(-2, 2); aiAsk(u.q, u.t);
+}
+async function aiAsk(q, label){
+  if (aiBusy) return;
+  aiMsgs.push({ r: 'user', t: label, q });
+  if (DEMO){ aiMsgs.push({ r: 'model', t: 'El asistente no está disponible en modo demostración.', err: true }); aiRender(); return; }
+  aiBusy = true; aiRender();
+  const history = aiMsgs.slice(0, -1).filter(m => !m.err).slice(-8).map(m => ({ role: m.r, text: String(m.t).slice(0, 1500) }));
+  let out;
+  try {
+    const body = { period: aiPer, history }; if (q) body.question = q;
+    const r = await sb.functions.invoke('stats-summary', { body });
+    const d = r.data;
+    out = d && d.ok && d.text && q && d.mode !== 'qa'
+      ? { r: 'model', t: 'La función stats-summary del servidor está desactualizada y no responde preguntas. Vuelve a desplegarla en Supabase con el código nuevo (stats-summary.ts).', err: true }
+      : d && d.ok && d.text
+      ? { r: 'model', t: d.text, per: (d.meta && d.meta.periodo) || AIP[aiPer] }
+      : { r: 'model', t: (d && d.error) || (r.error && r.error.message) || 'No se pudo obtener la respuesta.', err: true };
+  } catch (e) { out = { r: 'model', t: 'No se pudo obtener la respuesta: ' + String(e.message || e).slice(0, 120), err: true }; }
+  aiBusy = false; aiMsgs.push(out); aiRender();
+}
+
+const rel = t => { if (!t) return ''; const m = Math.round((Date.now() - new Date(t)) / 60000); if (m < 1) return 'ahora'; if (m < 60) return m + ' min'; const h = Math.round(m / 60); if (h < 24) return h + ' h'; return Math.round(h / 24) + ' d'; };
+const closeM = id => $(id).classList.add('hide');
+
+const ago = m => new Date(Date.now() - m * 60000).toISOString();
+const DEMO_DATA = [
+  {id:12,created_at:ago(18),queued_at:ago(17),channel:'instagram',customer_name:'Laura Pérez',customer_contact:'@laura.p',address:'Cra 50 #80-12',notes:'',payment_method:'nequi',payment_status:'pagado',payment_reference:'M1234567',total:50000,status:'en_cola',order_items:[{id:1,qty:2,name:'Hamburguesa clásica',notes:'Sin queso en una'},{id:2,qty:1,name:'Limonada',notes:''}]},
+  {id:13,created_at:ago(6),queued_at:ago(5),channel:'instagram',customer_name:'Andrés Mora',customer_contact:'@andresm',address:'Calle 72 #45-30',notes:'Cortar en 8 porciones',payment_method:'efectivo',payment_status:'contra_entrega',total:42000,status:'preparando',order_items:[{id:3,qty:1,name:'Pizza mediana',notes:'Sin cebolla'}]},
+  {id:14,created_at:ago(2),channel:'instagram',customer_name:'Camila Ríos',customer_contact:'@camir',address:'Recoge en el local',notes:'',payment_method:'nequi',payment_status:'por_verificar',payment_reference:'M7654321',total:28000,status:'por_confirmar',order_items:[{id:4,qty:1,name:'Hamburguesa clásica',notes:''},{id:5,qty:1,name:'Limonada',notes:'Sin azúcar'}]}
+];
+
+async function init(){
+  if (DEMO){ $('demo').classList.remove('hide'); $('out').classList.add('hide'); orders = DEMO_DATA; start('admin'); return; }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const { data } = await sb.auth.getSession();
+  data.session ? afterLogin(data.session.user.id) : $('login').classList.remove('hide');
+}
+async function signIn(){
+  $('lerr').textContent = '';
+  const { data, error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  if (error) { $('lerr').textContent = 'No se pudo entrar: ' + error.message; return; }
+  afterLogin(data.user.id);
+}
+async function afterLogin(uid){
+  const { data } = await sb.from('staff').select('role').eq('user_id', uid).maybeSingle();
+  if (!data) { $('login').classList.remove('hide'); $('lerr').textContent = 'Tu usuario no tiene rol asignado. Pídele al administrador que lo agregue.'; return; }
+  start(data.role);
+  sb.channel('live').on('postgres_changes', {event:'*', schema:'public', table:'orders'}, load)
+    .on('postgres_changes', {event:'*', schema:'public', table:'order_items'}, load).subscribe();
+  if (data.role !== 'cocina'){
+    loadConvs().then(refreshNav);
+    sb.channel('inbox')
+      .on('postgres_changes', {event:'INSERT', schema:'public', table:'messages'}, p => onMsg(p.new))
+      .on('postgres_changes', {event:'*', schema:'public', table:'conversations'}, debounceConv)
+      .subscribe();
+  }
+}
+function start(r){
+  role = r; tab = TABS[r][0];
+  $('login').classList.add('hide'); $('app').classList.remove('hide');
+  $('who').textContent = r[0].toUpperCase() + r.slice(1);
+  try { if (localStorage.getItem('sideCollapsed') === '1') $('app').classList.add('collapsed'); } catch (e) {}
+  if (!DEMO) load(); else render();
+  setRefresh();
+}
+async function signOut(){ await sb.auth.signOut(); location.reload(); }
+
+async function load(force){
+  if (DEMO) return render();
+  const { data, error } = await sb.from('orders').select('*, order_items(*)').order('created_at', {ascending:false}).limit(500);
+  if (error) { $('view').innerHTML = '<div class="empty">No se pudieron cargar los pedidos: ' + esc(error.message) + '</div>'; return; }
+  const ids = st => new Set(data.filter(o => o.status === st).map(o => o.id));
+  const snap = { pc: new Set(data.filter(o => o.status === 'por_confirmar' && o.payment_method === 'nequi').map(o => o.id)), q: ids('en_cola'), r: ids('listo') };
+  if (seen){
+    const fresh = k => [...snap[k]].some(id => !seen[k].has(id));
+    if (fresh('pc') && snd('conf')) beep(1);
+    if (fresh('q') && snd('cola')) beep(2);
+    if (fresh('r') && snd('listo')) beep(3);
+  }
+  seen = snap; orders = data;
+  if (tab === 'estadisticas') await loadStats(force === true);
+  if (role !== 'cocina' && (tab === 'chats' || tab === 'contactos')){
+    await loadConvs();
+    if (tab === 'chats' && curChat) await loadThread(curChat, false);
+  }
+  render();
+}
+
+async function rpc(fn, args){
+  if (DEMO){
+    const o = orders.find(x => x.id === args.p_id);
+    if (fn === 'set_status') o.status = args.p_status;
+    if (fn === 'review_payment'){ o.status = args.p_ok ? 'en_cola' : 'cancelado'; o.payment_status = args.p_ok ? 'pagado' : 'rechazado'; if (args.p_ok) o.queued_at = new Date().toISOString(); }
+    return render();
+  }
+  const { error } = await sb.rpc(fn, args);
+  error ? alert('No se pudo completar la acción: ' + error.message) : load();
+}
+const setStatus = (id, s) => rpc('set_status', {p_id:id, p_status:s});
+const review = (id, ok) => rpc('review_payment', {p_id:id, p_ok:ok});
+
+/* ---------- Comprobantes: imagen o ID de transacción ---------- */
+const recBtn = o => (o.receipt_url || o.payment_reference) ? `<div class="rec">
+  ${o.receipt_url ? `<button class="thumb" onclick="showReceipt(${o.id})" title="Ver comprobante" aria-label="Ver comprobante del pedido ${o.id}"><img data-rp="${esc(o.receipt_url)}" alt="" onerror="this.style.opacity=.25"><span>Ver comprobante</span></button>` : ''}
+  ${o.payment_reference ? `<div class="rid2"><span class="chip">ID ${esc(o.payment_reference)}</span><button class="sm" data-t="${esc(o.payment_reference)}" onclick="copyTxt(this.dataset.t,this)">Copiar ID</button></div>` : ''}
+</div>` : '';
+
+function copyTxt(t, btn){
+  const done = () => { if (btn){ const o = btn.textContent; btn.textContent = 'Copiado'; setTimeout(() => btn.textContent = o, 1200); } };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, () => alert('No se pudo copiar: ' + t));
+  else { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); done(); }catch(e){ alert(t); } a.remove(); }
+}
+
+async function receiptSrc(u){
+  try{
+    let b = null, pth = null;
+    const m = u.match(/\/storage\/v1\/object\/authenticated\/([^/]+)\/([^?]+)/);
+    if (m){ b = m[1]; pth = decodeURIComponent(m[2]); }
+    else if (!/^https?:\/\//i.test(u) && u.includes('/')){ const i = u.indexOf('/'); b = u.slice(0, i); pth = u.slice(i + 1); }
+    if (b && sb){
+      const { data } = await sb.storage.from(b).createSignedUrl(pth, 3600);
+      if (data && data.signedUrl) return data.signedUrl;
+    }
+  }catch(e){}
+  return u;
+}
+
+const sigCache = {};
+async function hydrateThumbs(){
+  const imgs = [...document.querySelectorAll('img[data-rp]:not([data-ok])')];
+  imgs.forEach(im => im.dataset.ok = '1');
+  await Promise.all(imgs.map(async im => {
+    try{
+      const key = im.dataset.rp; let c = sigCache[key];
+      if (!c || c.exp < Date.now()){ c = {src: await receiptSrc(key), exp: Date.now() + 50 * 60000}; sigCache[key] = c; }
+      im.src = c.src;
+    }catch(e){}
+  }));
+}
+new MutationObserver(() => hydrateThumbs()).observe(document.body, {childList:true, subtree:true});
+
+async function showReceipt(id){
+  const o = orders.find(x => x.id === id); if (!o) return;
+  $('rbody').innerHTML = '<div class="empty">Cargando comprobante…</div>';
+  $('rmodal').classList.remove('hide');
+  const src = o.receipt_url ? await receiptSrc(o.receipt_url) : null;
+  $('rbody').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+      <h2>Comprobante del pedido #${o.id}</h2><button onclick="closeM('rmodal')">Cerrar</button></div>
+    <div class="mut">${esc(o.customer_name)} · ${money(o.total)} · ${esc(o.payment_method)} (${esc(o.payment_status)})</div>
+    ${o.payment_reference ? `<div class="rid"><span>ID de transacción:</span><b>${esc(o.payment_reference)}</b><button class="sm" data-t="${esc(o.payment_reference)}" onclick="copyTxt(this.dataset.t,this)">Copiar ID</button></div>` : ''}
+    ${src ? `<div class="rimg"><img id="rimg" src="${esc(src)}" alt="Comprobante del pedido #${o.id}" onclick="this.classList.toggle('zoom')" onerror="imgFail()"></div>
+      <div class="row2" id="rhint" style="align-items:center"><span class="mut" style="flex:2">Toca la imagen para ampliarla.</span><button class="sm" onclick="window.open($('rimg').src,'_blank','noopener')">Abrir en pestaña nueva</button></div>` : '<div class="empty">Este pedido no tiene imagen de comprobante.</div>'}
+    ${role === 'caja' || role === 'admin' ? (o.status === 'por_confirmar' ? `<div class="row2"><button class="pri" onclick="closeM('rmodal');review(${o.id},true)">Pago recibido</button><button class="bad" onclick="if(confirm('¿Rechazar y cancelar el pedido #${o.id}?')){closeM('rmodal');review(${o.id},false)}">Rechazar</button></div>` : '') : ''}`;
+}
+function imgFail(){
+  const i = $('rimg'); if (!i) return;
+  i.closest('.rimg').outerHTML = '<div class="empty">No se pudo mostrar la imagen. Puede que el archivo sea privado, un PDF o ya no exista.</div>';
+  const h = $('rhint'); if (h) h.remove();
+}
+
+/* ---------- Nuevo pedido (pedidos tomados en el local) ---------- */
+async function openNew(){
+  cart = {};
+  $('nerr').textContent = '';
+  ['nname','naddr','nnotes'].forEach(i => $(i).value = '');
+  $('npay').value = 'efectivo';
+  if (DEMO) {
+    menu = [{id:1,name:'Hamburguesa clásica',price:22000},{id:2,name:'Pizza mediana',price:42000},{id:3,name:'Limonada',price:6000}];
+  } else {
+    const { data, error } = await sb.from('products').select('id,name,price,category').eq('available', true).order('id');
+    if (error) { alert('No se pudo cargar el menú: ' + error.message); return; }
+    menu = data;
+  }
+  const cats = [...new Set(menu.map(p => p.category || 'Menú'))];
+  $('nlist').innerHTML = cats.map(c => `<div class="cat" data-c="${esc(c)}">${esc(c)}</div>` +
+    menu.filter(p => (p.category || 'Menú') === c).map(p => `<div class="prow" data-c="${esc(c)}" data-s="${esc(norm(p.name + ' ' + c))}">
+      <div><b>${esc(p.name)}</b><span class="mut">${money(p.price)}</span>
+        <input id="n${p.id}" placeholder="Nota (sin cebolla, jugo de lulo en leche...)"></div>
+      <div class="qty"><button onclick="chg(${p.id},-1)" aria-label="Quitar uno">−</button><span id="q${p.id}">0</span><button onclick="chg(${p.id},1)" aria-label="Agregar uno">+</button></div>
+    </div>`).join('')).join('') || '<div class="empty">No hay productos disponibles. Agrégalos en la tabla products.</div>';
+  $('nsearch').value = '';
+  updTot();
+  $('modal').classList.remove('hide');
+  $('nsearch').focus();
+}
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function filterMenu(){
+  const q = norm($('nsearch').value.trim()), shown = {};
+  document.querySelectorAll('#nlist .prow').forEach(r => { const ok = !q || r.dataset.s.includes(q); r.classList.toggle('hide', !ok); if (ok) shown[r.dataset.c] = true; });
+  document.querySelectorAll('#nlist .cat').forEach(h => h.classList.toggle('hide', !shown[h.dataset.c]));
+}
+function closeNew(){ $('modal').classList.add('hide'); }
+function chg(id, d){
+  cart[id] = Math.max(0, (cart[id] || 0) + d);
+  $('q' + id).textContent = cart[id];
+  updTot();
+}
+function updTot(){
+  const sel = menu.filter(p => cart[p.id] > 0);
+  $('ntot').textContent = money(sel.reduce((s, p) => s + p.price * cart[p.id], 0));
+  $('nsum').textContent = sel.map(p => cart[p.id] + '× ' + p.name).join(' · ');
+}
+async function sendNew(){
+  $('nerr').textContent = '';
+  const its = menu.filter(p => cart[p.id] > 0).map(p => ({product_id: p.id, qty: cart[p.id], notes: $('n' + p.id).value.trim()}));
+  if (!its.length) { $('nerr').textContent = 'Agrega al menos un producto.'; return; }
+  const payload = {
+    customer_name: $('nname').value.trim() || 'Mostrador',
+    customer_contact: '',
+    address: $('naddr').value.trim() || 'En el local',
+    notes: $('nnotes').value.trim(),
+    payment_method: $('npay').value,
+    channel: 'local',
+    items: its
+  };
+  $('nsend').disabled = true;
+  if (DEMO) {
+    const pay = payload.payment_method === 'efectivo';
+    orders.unshift({id: Date.now() % 1000, created_at: new Date().toISOString(), queued_at: pay ? new Date().toISOString() : null,
+      channel:'local', customer_name: payload.customer_name, customer_contact:'', address: payload.address, notes: payload.notes,
+      payment_method: payload.payment_method, payment_status: pay ? 'contra_entrega' : 'por_verificar',
+      total: its.reduce((s, i) => s + menu.find(p => p.id === i.product_id).price * i.qty, 0),
+      status: pay ? 'en_cola' : 'por_confirmar',
+      order_items: its.map(i => ({id: Math.random(), qty: i.qty, name: menu.find(p => p.id === i.product_id).name, notes: i.notes}))});
+    $('nsend').disabled = false; closeNew(); render(); return;
+  }
+  const { error } = await sb.rpc('staff_create_order', { p: payload });
+  $('nsend').disabled = false;
+  if (error) { $('nerr').textContent = 'No se pudo crear: ' + error.message; return; }
+  closeNew(); load();
+}
+
+function items(o){ return '<ul>' + (o.order_items||[]).map(i => `<li><b>${i.qty}×</b> ${esc(i.name)}${i.notes ? `<div class="note">${esc(i.notes)}</div>` : ''}</li>`).join('') + '</ul>' + (o.notes ? `<div class="note" style="margin-bottom:12px">Pedido: ${esc(o.notes)}</div>` : ''); }
+
+/* ---------- Navegación ---------- */
+const attn = () => convs.filter(needsAttn).length;
+function navHtml(){
+  return TABS[role].map(t => {
+    const n = t === 'chats' ? attn() : 0;
+    return `<button class="nv ${t===tab?'on':''}" title="${NAMES[t]}" onclick="go('${t}')">${ic(ICONS[t])}<span class="lb">${NAMES[t]}</span>${n ? `<span class="chip warn">${n}</span>` : ''}</button>`;
+  }).join('');
+}
+function refreshNav(){ if (role) $('nav').innerHTML = navHtml(); }
+function toggleSide(){
+  const a = $('app'); a.classList.toggle('collapsed');
+  try { localStorage.setItem('sideCollapsed', a.classList.contains('collapsed') ? '1' : '0'); } catch (e) {}
+}
+function openMenu(){ $('app').classList.add('menu'); }
+function closeMenu(){ $('app').classList.remove('menu'); }
+function go(t){
+  tab = t; closeMenu(); closeM('aimodal'); render();
+  if (t === 'chats' || t === 'contactos') loadConvs().then(() => { if (tab === t) render(); });
+}
+function render(){
+  charts.forEach(c => c.destroy()); charts = [];
+  $('nav').innerHTML = navHtml();
+  $('ttl').textContent = NAMES[tab] || '';
+  if (tab === 'config' && $('cfgRoot')) return; // no reconstruir mientras se edita
+  ({cocina, caja, pedidos, estadisticas, chats:chatsView, contactos:contactosView, config:configView})[tab]();
+}
+
+function cocina(){
+  const q = orders.filter(o => o.status === 'en_cola').sort((a,b) => new Date(a.queued_at) - new Date(b.queued_at));
+  const p = orders.filter(o => o.status === 'preparando').sort((a,b) => new Date(a.queued_at) - new Date(b.queued_at));
+  const tk = (o, i, nextBtn) => { const m = mins(o.queued_at || o.created_at);
+    return `<div class="tk ${i===0&&nextBtn?'next':''} ${m>=15?'late':''}">
+      <div class="top"><span class="num">#${o.id}</span><span class="tm">${m} min</span></div>
+      ${i===0&&nextBtn?'<div class="tag">SIGUIENTE</div>':''}
+      ${items(o)}
+      <button class="${nextBtn?'pri':''}" onclick="setStatus(${o.id},'${nextBtn?'preparando':'listo'}')">${nextBtn?'Empezar':'Marcar listo'}</button></div>`; };
+  $('view').innerHTML = `<div class="cols">
+    <div><h2>En cola (${q.length})</h2>${q.map((o,i) => tk(o,i,true)).join('') || '<div class="empty">No hay pedidos en cola.</div>'}</div>
+    <div><h2>Preparando (${p.length})</h2>${p.map((o,i) => tk(o,i,false)).join('') || '<div class="empty">Nada en preparación.</div>'}</div></div>`;
+}
+
+function caja(){
+  const pay = orders.filter(o => o.status === 'por_confirmar'), ready = orders.filter(o => o.status === 'listo');
+  $('view').innerHTML = `<div class="cols">
+    <div><h2>Pagos por confirmar (${pay.length})</h2>${pay.map(o => `<div class="tk">
+      <div class="top"><span class="num">#${o.id}</span><span class="tm">${mins(o.created_at)} min</span></div>
+      <div><b>${esc(o.customer_name)}</b> <span class="mut">${esc(o.customer_contact)}</span></div>
+      <div style="font-size:22px;font-weight:700;margin:6px 0">${money(o.total)} <span class="mut" style="font-size:14px;font-weight:400">por Nequi</span></div>
+      ${recBtn(o) || '<div class="mut">Sin comprobante ni referencia todavía</div>'}
+      ${items(o)}
+      <div class="row2"><button class="pri" onclick="review(${o.id},true)">Pago recibido</button><button class="bad" onclick="if(confirm('¿Rechazar y cancelar el pedido #${o.id}?'))review(${o.id},false)">Rechazar</button></div></div>`).join('') || '<div class="empty">No hay pagos pendientes.</div>'}</div>
+    <div><h2>Listos para entregar (${ready.length})</h2>${ready.map(o => `<div class="tk">
+      <div class="top"><span class="num">#${o.id}</span><span class="tm">${esc(o.customer_name)}</span></div>
+      <div class="mut" style="margin-bottom:8px">${esc(o.address)}</div>${items(o)}
+      <button class="pri" onclick="setStatus(${o.id},'entregado')">Marcar entregado</button></div>`).join('') || '<div class="empty">Nada por entregar.</div>'}</div></div>`;
+}
+
+function visible(){
+  const q = f.q.toLowerCase();
+  return orders.filter(o => {
+    if (f.st !== 'todos' && o.status !== f.st) return false;
+    const d = String(o.created_at).slice(0,10);
+    if ((f.from && d < f.from) || (f.to && d > f.to)) return false;
+    const txt = [o.customer_name, o.customer_contact, o.notes, o.payment_reference, ...(o.order_items||[]).map(i => i.name + ' ' + (i.notes||''))].join(' ').toLowerCase();
+    return !q || txt.includes(q);
+  });
+}
+function pedidos(refocus){
+  const list = visible();
+  $('view').innerHTML = `<div class="tools">
+    <input type="search" placeholder="Buscar cliente, plato, nota o ID de pago" value="${esc(f.q)}" oninput="f.q=this.value;pedidos(true)">
+    <select onchange="f.st=this.value;pedidos()"><option value="todos">Todos los estados</option>${Object.keys(LABEL).map(s => `<option value="${s}" ${f.st===s?'selected':''}>${LABEL[s]}</option>`).join('')}</select>
+    <label>Desde <input type="date" value="${f.from}" onchange="f.from=this.value;pedidos()"></label>
+    <label>Hasta <input type="date" value="${f.to}" onchange="f.to=this.value;pedidos()"></label>
+    <span class="sp"></span><button onclick="exportFile('xlsx')">Exportar a Excel</button><button onclick="exportFile('csv')">Exportar a CSV</button></div>
+    <div class="wrap"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Platos y notas</th><th>Entrega y pago</th><th>Total</th><th>Estado</th></tr></thead><tbody>
+    ${list.map(o => `<tr><td><b>#${o.id}</b><br><span class="mut">${dt(o.created_at)} · ${esc(o.channel)}</span></td>
+      <td><b>${esc(o.customer_name)}</b><br><span class="mut">${esc(o.customer_contact)}</span></td><td>${items(o)}</td>
+      <td>${esc(o.address)}<br><span class="mut">${esc(o.payment_method)} · ${esc(o.payment_status)}</span>${recBtn(o)}</td><td>${money(o.total)}</td>
+      <td><select onchange="setStatus(${o.id},this.value)">${Object.keys(LABEL).map(s => `<option value="${s}" ${s===o.status?'selected':''}>${LABEL[s]}</option>`).join('')}</select></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No hay pedidos con estos filtros.</td></tr>'}
+    </tbody></table></div>`;
+  if (refocus){ const i = $('view').querySelector('input[type=search]'); if (i){ i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
+}
+function exportFile(type){
+  const rows = visible().flatMap(o => (o.order_items||[]).map(i => ({Pedido:o.id, Fecha:dt(o.created_at), Canal:o.channel, Cliente:o.customer_name, Contacto:o.customer_contact,
+    Plato:i.name, Cantidad:i.qty, 'Nota del plato':i.notes||'', 'Nota del pedido':o.notes||'', Direccion:o.address||'', Pago:o.payment_method, 'Estado del pago':o.payment_status, 'ID de transaccion':o.payment_reference||'', Total:o.total, Estado:LABEL[o.status]})));
+  if (!rows.length) { alert('No hay pedidos para exportar con estos filtros.'); return; }
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Pedidos');
+  XLSX.writeFile(wb, 'pedidos.' + type, type === 'csv' ? {bookType:'csv'} : undefined);
+}
+
+/* =====================================================================
+   CONVERSACIONES (bandeja) y CONTACTOS
+   ===================================================================== */
+const aiHist = c => Array.isArray(c.history) ? c.history : [];
+const unanswered = c => { const h = aiHist(c); return h.length > 0 && h[h.length - 1].role === 'user'; };
+const needsAttn = c => !!c.needs_human || (!c.ai_enabled && unanswered(c));
+const ordersOf = id => orders.filter(o => o.contact_id === id);
+const spent = id => ordersOf(id).filter(o => ['en_cola','preparando','listo','entregado'].includes(o.status)).reduce((s, o) => s + Number(o.total || 0), 0);
+const convOf = id => convs.find(c => c.contact_id === id);
+const cname = c => c.display_name || c.contact_id;
+
+async function loadConvs(){
+  if (DEMO || !sb) return;
+  const { data, error } = await sb.from('conversations').select('*').order('last_message_at', {ascending:false}).limit(500);
+  if (error){ convErr = error.message; return; }
+  convErr = '';
+  const prev = new Set(convs.filter(c => c.needs_human).map(c => c.contact_id));
+  if (convs.length && data.some(c => c.needs_human && !prev.has(c.contact_id)) && snd('chat')) beep(1, 660);
+  convs = data;
+}
+function debounceConv(){
+  clearTimeout(convTimer);
+  convTimer = setTimeout(async () => {
+    await loadConvs();
+    refreshNav();
+    if (tab === 'chats'){ renderConvList(); renderHead(); renderSide(); }
+    else if (tab === 'contactos') contactosView();
+  }, 400);
+}
+function onMsg(m){
+  if (curChat && m.contact_id === curChat && !msgsList.some(x => x.id === m.id)){
+    msgsList.push(m);
+    if (tab === 'chats'){ renderMsgs(false); renderBanner(); }
+  }
+  debounceConv();
+}
+
+const chipCh = c => `<span class="chip">${esc(cap(c || '—'))}</span>`;
+function stateChips(c){
+  return (c.needs_human ? '<span class="chip red">Pide una persona</span>' : (!c.ai_enabled && unanswered(c) ? '<span class="chip warn">Sin responder</span>' : '')) +
+    (c.ai_enabled ? '<span class="chip ok">IA activa</span>' : '<span class="chip">IA pausada</span>');
+}
+
+function chatsView(){
+  if (DEMO){ $('view').innerHTML = '<div class="empty">Las conversaciones se muestran al conectar Supabase.</div>'; return; }
+  if (!$('inbox')){
+    $('view').innerHTML = `<div class="inbox ${curChat ? 'open' : ''}" id="inbox">
+      <div class="ilist">
+        <div class="ifilters">
+          <input id="cq" type="search" placeholder="Buscar nombre, ID o mensaje" oninput="convF.q=this.value;renderConvList()" autocomplete="off">
+          <div class="row2">
+            <select id="ccanal" onchange="convF.canal=this.value;renderConvList()"></select>
+            <select id="cst" onchange="convF.st=this.value;renderConvList()">
+              <option value="todos">Todas</option><option value="atencion">Requieren atención</option><option value="pausada">IA pausada</option><option value="activa">IA activa</option>
+            </select>
+          </div>
+        </div>
+        <div class="iscroll" id="clist"></div>
+      </div>
+      <div class="ithread" id="cthread"><div class="empty">Selecciona una conversación</div></div>
+      <div class="iside" id="cside"></div>
+    </div>`;
+    $('cq').value = convF.q; $('cst').value = convF.st;
+    if (curChat && convOf(curChat)){ buildThread(); loadThread(curChat, true); }
+  }
+  renderConvList();
+  if (curChat && $('chead')){ renderHead(); renderSide(); }
+}
+
+function renderConvList(){
+  const el = $('clist'); if (!el) return;
+  const canales = [...new Set(convs.map(c => c.channel).filter(Boolean))];
+  const sel = $('ccanal');
+  if (sel.dataset.k !== canales.join('|')){
+    sel.innerHTML = '<option value="todos">Todos los canales</option>' + canales.map(c => `<option value="${esc(c)}">${esc(cap(c))}</option>`).join('');
+    sel.dataset.k = canales.join('|');
+  }
+  if (convF.canal !== 'todos' && !canales.includes(convF.canal)) convF.canal = 'todos';
+  sel.value = convF.canal;
+  const q = norm(convF.q.trim());
+  let list = convs.filter(c => {
+    if (convF.canal !== 'todos' && c.channel !== convF.canal) return false;
+    if (convF.st === 'atencion' && !needsAttn(c)) return false;
+    if (convF.st === 'pausada' && c.ai_enabled) return false;
+    if (convF.st === 'activa' && !c.ai_enabled) return false;
+    return !q || norm([c.display_name, c.contact_id, c.last_message].join(' ')).includes(q);
+  });
+  list = list.sort((a, b) => needsAttn(b) - needsAttn(a));
+  el.innerHTML = convErr ? `<div class="empty">No se pudieron cargar las conversaciones: ${esc(convErr)}</div>` :
+    (list.map(c => `<button class="citem ${c.contact_id === curChat ? 'sel' : ''}" data-id="${esc(c.contact_id)}" onclick="openChat(this.dataset.id)">
+      <div class="l1"><span class="nm">${esc(cname(c))}</span><span class="mut" style="font-size:12px">${rel(c.last_message_at)}</span></div>
+      <div class="l2">${esc(c.last_message || '')}</div>
+      <div class="l3">${chipCh(c.channel)}${stateChips(c)}</div></button>`).join('') || '<div class="empty">No hay conversaciones con estos filtros.</div>');
+}
+
+function openChat(id){
+  curChat = id; msgsList = [];
+  const ib = $('inbox'); if (ib) ib.classList.add('open');
+  buildThread(); renderConvList(); loadThread(id, true);
+}
+function backToList(){
+  curChat = null; msgsList = [];
+  const ib = $('inbox'); if (ib){ ib.classList.remove('open'); ib.classList.remove('info'); }
+  $('cthread').innerHTML = '<div class="empty">Selecciona una conversación</div>';
+  $('cside').innerHTML = '';
+  renderConvList();
+}
+
+function buildThread(){
+  const t = $('cthread'); if (!t) return;
+  t.innerHTML = `<div class="ihead" id="chead"></div><div id="cbanner"></div><div class="msgs" id="cmsgs"></div>
+    <div class="composer"><textarea id="ctext" rows="1" maxlength="1000" placeholder="Escribe como persona del equipo (esto pausa la IA en este chat)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMsg()}"></textarea><button class="pri" id="csend" onclick="sendMsg()">Enviar</button></div>
+    <div id="cerr" class="err" style="padding:0 12px 8px"></div>`;
+  renderHead(); renderBanner(); renderMsgs(true); renderSide();
+}
+
+async function loadThread(id, scroll){
+  const { data, error } = await sb.from('messages').select('*').eq('contact_id', id).order('created_at', {ascending:false}).limit(300);
+  if (id !== curChat || tab !== 'chats') return;
+  msgsList = error ? [] : data.reverse();
+  renderMsgs(!!scroll); renderBanner();
+}
+
+function renderHead(){
+  const el = $('chead'), c = convOf(curChat); if (!el || !c) return;
+  el.innerHTML = `<button class="backb" onclick="backToList()" aria-label="Volver">‹</button>
+    <div style="flex:1;min-width:0"><b>${esc(cname(c))}</b>
+      <div class="mut" style="font-size:13px">${esc(cap(c.channel))} · ID ${esc(c.contact_id)} · ${c.ai_enabled ? 'IA activa' : 'IA pausada'}</div></div>
+    <button class="infob" onclick="$('inbox').classList.toggle('info')">Info</button>
+    <button class="${c.ai_enabled ? '' : 'pri'}" onclick="toggleAI(${c.ai_enabled ? 'false' : 'true'})">${c.ai_enabled ? 'Pausar IA' : 'Reactivar IA'}</button>`;
+}
+
+function winInfo(){
+  const c = convOf(curChat); if (!c) return null;
+  const ins = msgsList.filter(m => m.direction === 'in');
+  const t = ins.length ? new Date(ins[ins.length - 1].created_at) : new Date(c.last_message_at);
+  const age = Date.now() - t;
+  if (age <= 864e5) return null;
+  if (c.channel === 'instagram' && age <= 7 * 864e5)
+    return {warn:'Pasaron más de 24 horas desde el último mensaje del cliente. Aún puedes responder (se envía como agente humano), pero solo hasta 7 días.'};
+  return {closed:true, warn:'Pasó la ventana de mensajería de este canal. No se puede enviar hasta que el cliente escriba de nuevo.'};
+}
+function renderBanner(){
+  const el = $('cbanner'); if (!el) return;
+  const w = winInfo();
+  el.innerHTML = w ? `<div class="banner">${esc(w.warn)}</div>` : '';
+  const ta = $('ctext'), b = $('csend');
+  if (ta) ta.disabled = !!(w && w.closed);
+  if (b) b.disabled = !!(w && w.closed) || sending;
+}
+
+function renderMsgs(forceScroll){
+  const el = $('cmsgs'); if (!el) return;
+  const c = convOf(curChat);
+  let rows = msgsList, legacy = false;
+  if (!rows.length && c && aiHist(c).length){
+    legacy = true;
+    rows = aiHist(c).map(h => ({sender: h.role === 'user' ? 'cliente' : 'ia', body: h.text, created_at: null}));
+  }
+  const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  el.innerHTML = (legacy ? '<div class="mut" style="text-align:center;font-size:13px">Historial anterior (solo texto, sin hora)</div>' : '') +
+    (rows.map(m => {
+      const who = m.sender === 'humano' ? 'Equipo' : m.sender === 'ia' ? 'IA' : (c ? cname(c) : 'Cliente');
+      return `<div class="b ${esc(m.sender)}">${esc(m.body)}<small>${esc(who)}${m.created_at ? ' · ' + dt(m.created_at) : ''}</small></div>`;
+    }).join('') || '<div class="empty">Sin mensajes todavía.</div>');
+  if (forceScroll || near) el.scrollTop = el.scrollHeight;
+}
+
+function renderSide(){
+  const el = $('cside'), c = convOf(curChat); if (!el) return;
+  if (!c){ el.innerHTML = ''; return; }
+  const os = ordersOf(c.contact_id);
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${esc(cname(c))}</h2><button class="infob sm" onclick="$('inbox').classList.remove('info')">Cerrar</button></div>
+    <div class="mut">ID ${esc(c.contact_id)} · ${esc(cap(c.channel))}</div>
+    <div class="mut">Primer contacto: ${c.created_at ? dt(c.created_at) : '—'}</div>
+    ${c.needs_human ? `<div class="note" style="font-size:14px">Pidió una persona${c.human_reason ? ': ' + esc(c.human_reason) : ''}</div>` : ''}
+    <div style="margin:10px 0"><button onclick="openContact(curChat)">Ver detalle del contacto</button></div>
+    <h2 style="margin-top:14px">Pedidos (${os.length})</h2>
+    ${os.map(o => `<div class="tk"><div><b>#${o.id}</b> <span class="chip">${esc(LABEL[o.status] || o.status)}</span> <b>${money(o.total)}</b></div>
+      <div class="mut" style="font-size:13px">${esc((o.order_items || []).map(i => i.qty + '× ' + i.name).join(', '))}</div>${recBtn(o)}</div>`).join('') || '<div class="mut">Este contacto no tiene pedidos vinculados.</div>'}`;
+}
+
+async function sendMsg(){
+  if (sending || !curChat) return;
+  const ta = $('ctext'); if (!ta) return;
+  const text = ta.value.trim(); if (!text) return;
+  sending = true; $('csend').disabled = true; $('cerr').textContent = '';
+  const id = curChat;
+  const { data, error } = await sb.functions.invoke('inbox-api', {body:{action:'send', contact_id:id, text}});
+  sending = false;
+  if (error || !data || !data.ok){
+    let msg = data && data.error || '';
+    if (!msg && error){ try{ const j = await error.context.json(); msg = j.error; }catch(e){ msg = error.message; } }
+    if ($('cerr')) $('cerr').textContent = msg || 'No se pudo enviar el mensaje.';
+    renderBanner(); return;
+  }
+  ta.value = '';
+  await loadThread(id, true); await loadConvs();
+  refreshNav(); renderConvList(); renderHead(); renderSide(); renderBanner();
+}
+
+async function toggleAI(on){
+  if (!curChat) return;
+  const { data, error } = await sb.functions.invoke('inbox-api', {body:{action:'set_ai', contact_id:curChat, enabled:on}});
+  if (error || !data || !data.ok){ alert('No se pudo cambiar el estado de la IA: ' + ((data && data.error) || (error && error.message) || '')); return; }
+  await loadConvs(); refreshNav(); renderConvList(); renderHead(); renderSide();
+}
+
+/* ---------- Contactos ---------- */
+function contactosView(){
+  if (DEMO){ $('view').innerHTML = '<div class="empty">Los contactos se muestran al conectar Supabase.</div>'; return; }
+  if (!$('ctab')){
+    $('view').innerHTML = `<div class="tools">
+      <input id="ctq" type="search" placeholder="Buscar nombre, ID o mensaje" oninput="ctF.q=this.value;renderContactos()" autocomplete="off">
+      <select id="ctcanal" onchange="ctF.canal=this.value;renderContactos()"></select>
+      <span class="sp"></span><span class="mut" id="ctn"></span><button onclick="exportContactos()">Exportar a Excel</button></div>
+      <div class="wrap"><table><thead><tr><th>Canal</th><th>Contacto</th><th>Primera interacción</th><th>Última</th><th>Pedidos</th><th>Total gastado</th><th>IA</th><th></th></tr></thead><tbody id="ctab"></tbody></table></div>`;
+    $('ctq').value = ctF.q;
+  }
+  renderContactos();
+}
+function contactosList(){
+  const q = norm(ctF.q.trim());
+  return convs.filter(c => (ctF.canal === 'todos' || c.channel === ctF.canal) &&
+    (!q || norm([c.display_name, c.contact_id, c.last_message].join(' ')).includes(q)));
+}
+function renderContactos(){
+  const body = $('ctab'); if (!body) return;
+  const canales = [...new Set(convs.map(c => c.channel).filter(Boolean))];
+  const sel = $('ctcanal');
+  if (sel.dataset.k !== canales.join('|')){
+    sel.innerHTML = '<option value="todos">Todos los canales</option>' + canales.map(c => `<option value="${esc(c)}">${esc(cap(c))}</option>`).join('');
+    sel.dataset.k = canales.join('|');
+  }
+  if (ctF.canal !== 'todos' && !canales.includes(ctF.canal)) ctF.canal = 'todos';
+  sel.value = ctF.canal;
+  const list = contactosList();
+  $('ctn').textContent = list.length + ' contactos';
+  body.innerHTML = convErr ? `<tr><td colspan="8" class="empty">No se pudieron cargar los contactos: ${esc(convErr)}</td></tr>` :
+    (list.map(c => `<tr><td>${chipCh(c.channel)}</td>
+      <td><b>${esc(cname(c))}</b><br><span class="mut">ID ${esc(c.contact_id)}</span></td>
+      <td>${c.created_at ? dt(c.created_at) : '—'}</td><td>${dt(c.last_message_at)}<br><span class="mut">hace ${rel(c.last_message_at)}</span></td>
+      <td>${ordersOf(c.contact_id).length}</td><td>${money(spent(c.contact_id))}</td>
+      <td>${stateChips(c)}</td>
+      <td><div class="row2"><button class="sm" data-id="${esc(c.contact_id)}" onclick="openFromContact(this.dataset.id)">Abrir chat</button><button class="sm" data-id="${esc(c.contact_id)}" onclick="openContact(this.dataset.id)">Detalle</button></div></td></tr>`).join('')
+    || '<tr><td colspan="8" class="empty">No hay contactos con estos filtros.</td></tr>');
+}
+function openFromContact(id){
+  closeM('cmodal'); curChat = id; msgsList = [];
+  tab = 'chats'; render();
+  loadConvs().then(() => { if (tab === 'chats') render(); });
+}
+function exportContactos(){
+  const rows = contactosList().map(c => ({Canal:c.channel, Nombre:c.display_name || '', ID:c.contact_id, 'Primera interaccion':c.created_at ? dt(c.created_at) : '', 'Ultima interaccion':dt(c.last_message_at), Pedidos:ordersOf(c.contact_id).length, 'Total gastado':spent(c.contact_id), IA:c.ai_enabled ? 'Activa' : 'Pausada'}));
+  if (!rows.length){ alert('No hay contactos para exportar.'); return; }
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Contactos');
+  XLSX.writeFile(wb, 'contactos.xlsx');
+}
+
+async function openContact(id){
+  const c = convOf(id); if (!c) return;
+  const os = ordersOf(id);
+  const cm = $('cmodal'); cm.dataset.id = id;
+  $('cbody').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>${esc(cname(c))}</h2><button onclick="closeM('cmodal')">Cerrar</button></div>
+    <div id="cmx" class="mut">Consultando ManyChat…</div>
+    <div class="kpis">
+      <div class="kpi"><small>Canal</small><b>${esc(cap(c.channel))}</b></div>
+      <div class="kpi"><small>ID de contacto</small><b style="font-size:16px">${esc(c.contact_id)}</b></div>
+      <div class="kpi"><small>Primera interacción</small><b style="font-size:16px">${c.created_at ? dt(c.created_at) : '—'}</b></div>
+      <div class="kpi"><small>Última interacción</small><b style="font-size:16px">${dt(c.last_message_at)}</b></div>
+      <div class="kpi"><small>Pedidos</small><b>${os.length}</b></div>
+      <div class="kpi"><small>Total gastado</small><b>${money(spent(id))}</b></div>
+    </div>
+    <div class="row2" style="flex-wrap:wrap"><button class="pri" data-id="${esc(id)}" onclick="openFromContact(this.dataset.id)">Abrir conversación</button></div>
+    <h2>Pedidos</h2>
+    ${os.map(o => `<div class="tk" style="margin:0 0 10px"><div><b>#${o.id}</b> <span class="chip">${esc(LABEL[o.status] || o.status)}</span> <b>${money(o.total)}</b> <span class="mut">${dt(o.created_at)}</span></div>
+      <div class="mut">${esc((o.order_items || []).map(i => i.qty + '× ' + i.name).join(', '))}</div>${recBtn(o)}</div>`).join('') || '<div class="mut">Este contacto no tiene pedidos vinculados.</div>'}`;
+  cm.classList.remove('hide');
+  const r = await sb.functions.invoke('inbox-api', {body:{action:'contact_info', contact_id:id}});
+  if (cm.classList.contains('hide') || cm.dataset.id !== id || !$('cmx')) return;
+  const d = r.data;
+  if (!d || !d.ok){ $('cmx').textContent = 'ManyChat: ' + ((d && d.error) || (r.error && r.error.message) || 'sin datos'); return; }
+  const x = d.contact, line = (k, v) => v ? `<div><span class="mut">${k}:</span> ${esc(v)}</div>` : '';
+  $('cmx').className = '';
+  $('cmx').innerHTML = `<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+    ${x.profile_pic ? `<img class="avatar" src="${esc(x.profile_pic)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
+    <div>${line('Nombre', x.name)}${line('Usuario de Instagram', x.ig_username ? '@' + x.ig_username : '')}${line('Teléfono', x.phone)}${line('Correo', x.email)}${line('Última interacción en ManyChat', x.last_interaction)}</div></div>
+    ${(x.tags || []).length ? `<div class="chips" style="margin-top:8px">${x.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
+    ${(x.custom_fields || []).filter(f2 => f2.value && !/^ai_/i.test(f2.name)).length ? `<div style="margin-top:8px">${x.custom_fields.filter(f2 => f2.value && !/^ai_/i.test(f2.name)).map(f2 => line(f2.name, f2.value)).join('')}</div>` : ''}`;
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ ['rmodal','cmodal','aimodal','modal'].forEach(closeM); closeMenu(); } });
+
+/* ---------- Estadísticas (solo admin) ---------- */
+let statsData = null, statsAt = 0, statsErr = '', prodCat = {}, prodList = [], charts = [], lastCalc = null;
+const S = {per:'30', g:'dia', m:'ventas', dm:'ventas', mode:'conf', canal:'todos', from:'', to:''};
+const PAL = ['#0f766e','#f59e0b','#3b82f6','#ef4444','#8b5cf6','#10b981','#ec4899','#14b8a6','#f97316','#6366f1','#84cc16','#64748b'];
+const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const DIAS = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const PER = {hoy:'Hoy', '7':'Últimos 7 días', '30':'Últimos 30 días', mes:'Este mes', mespas:'Mes pasado', trim:'Este trimestre', anio:'Este año', todo:'Todo el historial', custom:'Personalizado'};
+const AUTOG = {hoy:'dia', '7':'dia', '30':'dia', mes:'dia', mespas:'dia', trim:'semana', anio:'mes', todo:'mes'};
+const GN = {dia:'Día', semana:'Semana', mes:'Mes', trimestre:'Trimestre', anio:'Año'};
+const css = v => getComputedStyle(document.body).getPropertyValue(v).trim();
+const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const py = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const cmp = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace('.0', '') + ' M' : v >= 1e3 ? Math.round(v / 1e3) + ' mil' : v;
+const mk = (id, cfg) => { const el = $(id); if (el) charts.push(new Chart(el, cfg)); };
+
+function bStart(d, g){
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  if (g === 'semana') x.setDate(x.getDate() - (x.getDay() + 6) % 7);
+  if (g === 'mes') x.setDate(1);
+  if (g === 'trimestre'){ x.setDate(1); x.setMonth(Math.floor(x.getMonth() / 3) * 3); }
+  if (g === 'anio'){ x.setDate(1); x.setMonth(0); }
+  return x;
+}
+function bNext(x, g){
+  const y = new Date(x);
+  if (g === 'dia') y.setDate(y.getDate() + 1);
+  else if (g === 'semana') y.setDate(y.getDate() + 7);
+  else if (g === 'mes') y.setMonth(y.getMonth() + 1);
+  else if (g === 'trimestre') y.setMonth(y.getMonth() + 3);
+  else y.setFullYear(y.getFullYear() + 1);
+  return y;
+}
+function bLabel(x, g){
+  if (g === 'dia') return x.getDate() + ' ' + MES[x.getMonth()];
+  if (g === 'semana') return 'Sem ' + x.getDate() + ' ' + MES[x.getMonth()];
+  if (g === 'mes') return MES[x.getMonth()] + ' ' + x.getFullYear();
+  if (g === 'trimestre') return 'T' + (Math.floor(x.getMonth() / 3) + 1) + ' ' + x.getFullYear();
+  return String(x.getFullYear());
+}
+
+async function loadStats(force){
+  if (DEMO){ statsData = orders; return; }
+  if (!force && statsData && Date.now() - statsAt < 60000) return;
+  statsErr = '';
+  let all = [], from = 0;
+  for (;;){
+    const { data, error } = await sb.from('orders')
+      .select('id,created_at,status,channel,payment_method,total,order_items(product_id,name,qty,unit_price)')
+      .order('id', {ascending:false}).range(from, from + 999);
+    if (error){ statsErr = error.message; return; }
+    all = all.concat(data);
+    if (data.length < 1000 || all.length >= 30000) break;
+    from += 1000;
+  }
+  const pr = await sb.from('products').select('id,name,category,available');
+  prodList = pr.data || []; prodCat = {};
+  prodList.forEach(p => prodCat[p.id] = p.category);
+  statsData = all; statsAt = Date.now();
+}
+
+function statsRange(){
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  let a = new Date(t), b = new Date(t);
+  if (S.per === '7') a.setDate(a.getDate() - 6);
+  else if (S.per === '30') a.setDate(a.getDate() - 29);
+  else if (S.per === 'mes') a.setDate(1);
+  else if (S.per === 'mespas'){ a = new Date(t.getFullYear(), t.getMonth() - 1, 1); b = new Date(t.getFullYear(), t.getMonth(), 0); }
+  else if (S.per === 'trim') a = new Date(t.getFullYear(), Math.floor(t.getMonth() / 3) * 3, 1);
+  else if (S.per === 'anio') a = new Date(t.getFullYear(), 0, 1);
+  else if (S.per === 'todo'){
+    const ds = (statsData || []).map(o => new Date(o.created_at));
+    if (ds.length){ a = ds.reduce((m, d) => d < m ? d : m, ds[0]); a = new Date(a.getFullYear(), a.getMonth(), a.getDate()); }
+  }
+  else if (S.per === 'custom'){ if (S.from) a = py(S.from); else a.setDate(a.getDate() - 29); if (S.to) b = py(S.to); }
+  if (b < a) b = new Date(a);
+  return [a, b];
+}
+
+function calcStats(){
+  const [a, b] = statsRange(); const end = new Date(b); end.setDate(end.getDate() + 1);
+  const okS = o => S.mode === 'ent' ? o.status === 'entregado' : ['en_cola','preparando','listo','entregado'].includes(o.status);
+  const base = statsData.filter(o => S.canal === 'todos' || o.channel === S.canal);
+  const inR = (o, x, y) => { const t = new Date(o.created_at); return t >= x && t < y; };
+  const cur = base.filter(o => okS(o) && inR(o, a, end));
+  const canc = base.filter(o => o.status === 'cancelado' && inR(o, a, end)).length;
+  const days = Math.round((end - a) / 864e5);
+  const pa = new Date(a); pa.setDate(pa.getDate() - days);
+  const prev = S.per === 'todo' ? null : base.filter(o => okS(o) && inR(o, pa, a));
+  const sum = l => l.reduce((s, o) => s + Number(o.total || 0), 0);
+  const total = sum(cur), ticket = cur.length ? total / cur.length : 0;
+  const bkMap = {};
+  for (let x = bStart(a, S.g); x < end; x = bNext(x, S.g)) bkMap[ymd(x)] = {label:bLabel(x, S.g), n:0, v:0};
+  const hours = Array.from({length:24}, () => ({n:0, v:0})), wd = Array.from({length:7}, () => ({n:0, v:0}));
+  const P = {}, C = {}, CH = {}, PM = {}; let units = 0, itemsTotal = 0;
+  const add = (m, k, n, u, v) => { const r = m[k] || (m[k] = {n, u:0, v:0}); r.u += u; r.v += v; };
+  cur.forEach(o => {
+    const t = new Date(o.created_at), tv = Number(o.total || 0);
+    const bk = bkMap[ymd(bStart(t, S.g))]; if (bk){ bk.n++; bk.v += tv; }
+    hours[t.getHours()].n++; hours[t.getHours()].v += tv;
+    const w = (t.getDay() + 6) % 7; wd[w].n++; wd[w].v += tv;
+    add(CH, o.channel || '—', cap(o.channel || '—'), 1, tv);
+    add(PM, o.payment_method || '—', cap(o.payment_method || '—'), 1, tv);
+    (o.order_items || []).forEach(i => {
+      const q = Number(i.qty || 0), v = Number(i.unit_price || 0) * q, c = prodCat[i.product_id] || 'Sin categoría';
+      units += q; itemsTotal += v; add(P, i.name, i.name, q, v); add(C, c, c, q, v);
+    });
+  });
+  const by = m => Object.values(m).sort((x, y) => y.v - x.v || y.u - x.u);
+  return {a, b, cur, canc, total, ticket, units, itemsTotal, bk:Object.values(bkMap), hours, wd,
+    prods:by(P), cats:by(C), chs:by(CH), pms:by(PM), pv:prev ? sum(prev) : null, pn:prev ? prev.length : null};
+}
+
+function fillDonut(id, list, limit){
+  let rows = list.map(r => ({n:r.n, x:S.dm === 'ventas' ? r.v : r.u})).filter(r => r.x > 0).sort((p, q) => q.x - p.x);
+  if (limit && rows.length > limit){
+    const rest = rows.slice(limit - 1); rows = rows.slice(0, limit - 1);
+    rows.push({n:'Otros (' + rest.length + ')', x:rest.reduce((s, r) => s + r.x, 0)});
+  }
+  const tot = rows.reduce((s, r) => s + r.x, 0);
+  const fmt = x => S.dm === 'ventas' ? money(x) : x.toLocaleString('es-CO');
+  if (!tot){ $('l_' + id).innerHTML = '<div class="empty">Sin datos en este periodo.</div>'; return; }
+  mk('c_' + id, {type:'doughnut',
+    data:{labels:rows.map(r => r.n), datasets:[{data:rows.map(r => r.x), backgroundColor:rows.map((_, i) => PAL[i % PAL.length]), borderWidth:2, borderColor:css('--sf')}]},
+    options:{responsive:true, maintainAspectRatio:false, cutout:'58%', plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c => c.label + ': ' + fmt(c.parsed) + ' (' + (c.parsed / tot * 100).toFixed(1) + '%)'}}}}});
+  $('l_' + id).innerHTML = rows.map((r, i) => `<div class="lg"><i style="background:${PAL[i % PAL.length]}"></i><span>${esc(r.n)}</span><b>${(r.x / tot * 100).toFixed(1)}%</b><span class="mut">${fmt(r.x)}</span></div>`).join('');
+}
+
+function estadisticas(){
+  if (DEMO) statsData = orders;
+  if (typeof Chart === 'undefined'){ $('view').innerHTML = '<div class="empty">No cargó la librería de gráficos. Revisa tu conexión a internet y recarga.</div>'; return; }
+  if (statsErr){ $('view').innerHTML = '<div class="empty">No se pudieron cargar las estadísticas: ' + esc(statsErr) + '</div>'; return; }
+  if (!statsData){
+    $('view').innerHTML = '<div class="empty">Cargando estadísticas…</div>';
+    loadStats(true).then(() => { if (tab === 'estadisticas') render(); });
+    return;
+  }
+  const R = calcStats(); lastCalc = R;
+  const opts = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${v}</option>`).join('');
+  const cn = {todos:'Todos los canales'}; [...new Set(statsData.map(o => o.channel).filter(Boolean))].forEach(c => cn[c] = cap(c));
+  const star = R.prods[0], pk = R.hours.reduce((m, h, i) => h.n > R.hours[m].n ? i : m, 0);
+  const best = R.bk.reduce((m, b) => b.v > m.v ? b : m, {v:-1, label:'—'});
+  const kp = (t, v, sub) => `<div class="kpi"><small>${t}</small><b>${v}</b>${sub || ''}</div>`;
+  const dl = (c, p) => p == null ? '' : p === 0 ? (c > 0 ? '<small class="up">▲ nuevo</small>' : '') : `<small class="${c >= p ? 'up' : 'dn'}">${c >= p ? '▲' : '▼'} ${Math.abs((c - p) / p * 100).toFixed(1)}% vs periodo anterior</small>`;
+  const pticket = R.pn == null ? null : (R.pn ? R.pv / R.pn : 0);
+  const rate = R.cur.length + R.canc ? (R.canc / (R.cur.length + R.canc) * 100).toFixed(1) : '0.0';
+  const has = R.cur.length > 0;
+  const low = [...R.prods].sort((x, y) => x.u - y.u).slice(0, 5);
+  const sold = new Set(R.prods.map(x => x.n));
+  const unsold = prodList.filter(p => p.available && !sold.has(p.name));
+  const dmT = S.dm === 'ventas' ? '% de ventas ($)' : '% de cantidad';
+  const dcard = (id, title) => `<div class="card"><h2>${title}</h2><div class="dn2"><div class="cv"><canvas id="c_${id}"></canvas></div><div id="l_${id}" class="lgs"></div></div></div>`;
+  const per = (S.m === 'ventas' ? 'Ventas' : 'Pedidos') + ' por ' + GN[S.g].toLowerCase();
+
+  $('view').innerHTML = `<div class="stats">
+    <div class="tools">
+      <label>Periodo <select onchange="S.per=this.value;if(AUTOG[S.per])S.g=AUTOG[S.per];estadisticas()">${opts(PER, S.per)}</select></label>
+      ${S.per === 'custom' ? `<label>Desde <input type="date" value="${S.from}" onchange="S.from=this.value;estadisticas()"></label><label>Hasta <input type="date" value="${S.to}" onchange="S.to=this.value;estadisticas()"></label>` : ''}
+      <label>Agrupar por <select onchange="S.g=this.value;estadisticas()">${opts(GN, S.g)}</select></label>
+      <label>Barras <select onchange="S.m=this.value;estadisticas()">${opts({ventas:'Ventas ($)', pedidos:'Cantidad de pedidos'}, S.m)}</select></label>
+      <label>Tortas <select onchange="S.dm=this.value;estadisticas()">${opts({ventas:'Ventas ($)', cant:'Cantidad'}, S.dm)}</select></label>
+      <label>Canal <select onchange="S.canal=this.value;estadisticas()">${opts(cn, S.canal)}</select></label>
+      <label>Contar <select onchange="S.mode=this.value;estadisticas()">${opts({conf:'Pedidos confirmados', ent:'Solo entregados'}, S.mode)}</select></label>
+      <span class="sp"></span><button class="aibtn" onclick="openAI()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 2c.5 5.5 4.5 9.5 10 10-5.5.5-9.5 4.5-10 10-.5-5.5-4.5-9.5-10-10 5.5-.5 9.5-4.5 10-10z" fill="url(#gg)"/></svg>Asistente IA</button><button onclick="exportStats()">Exportar a Excel</button>
+    </div>
+    <div class="mut">Del ${ymd(R.a)} al ${ymd(R.b)}. ${S.mode === 'ent' ? 'Se cuentan solo los pedidos entregados.' : 'Se cuentan los pedidos con pago confirmado o en efectivo (en cola, preparando, listo o entregado); no incluye los por confirmar ni los cancelados.'}${has ? '' : ' <b>No hay ventas en este periodo.</b>'}</div>
+    <div class="kpis">
+      ${kp('Ventas totales', money(R.total), dl(R.total, R.pv))}
+      ${kp('Pedidos', R.cur.length.toLocaleString('es-CO'), dl(R.cur.length, R.pn))}
+      ${kp('Ticket promedio', money(R.ticket), dl(R.ticket, pticket))}
+      ${kp('Unidades vendidas', R.units.toLocaleString('es-CO'))}
+      ${kp('Producto estrella', star ? esc(star.n) : '—', star ? `<small class="mut">${star.u} unidades · ${money(star.v)}</small>` : '')}
+      ${kp('Hora pico', has ? pk + ':00 a ' + (pk + 1) + ':00' : '—', has ? `<small class="mut">${R.hours[pk].n} pedidos</small>` : '')}
+      ${kp('Mejor ' + GN[S.g].toLowerCase(), has ? esc(best.label) : '—', has ? `<small class="mut">${money(best.v)}</small>` : '')}
+      ${kp('Cancelados', R.canc, `<small class="mut">${rate}% de los pedidos</small>`)}
+    </div>
+    <div class="card"><h2>${per}</h2><div class="cv"><canvas id="c_bar"></canvas></div></div>
+    <div class="cols2">${dcard('prod', 'Participación por producto (' + dmT + ')')}${dcard('cat', 'Participación por categoría (' + dmT + ')')}</div>
+    <div class="cols2">${dcard('ch', 'Por canal de venta (' + dmT + ')')}${dcard('pm', 'Por método de pago (' + dmT + ')')}</div>
+    <div class="cols2">
+      <div class="card"><h2>${S.m === 'ventas' ? 'Ventas' : 'Pedidos'} por hora del día</h2><div class="cv"><canvas id="c_hour"></canvas></div></div>
+      <div class="card"><h2>${S.m === 'ventas' ? 'Ventas' : 'Pedidos'} por día de la semana</h2><div class="cv"><canvas id="c_wd"></canvas></div></div>
+    </div>
+    <div class="cols2">
+      <div class="card"><h2>Ranking de productos</h2><div class="wrap tall"><table style="min-width:0"><thead><tr><th>#</th><th>Producto</th><th>Unidades</th><th>Ventas</th><th>% ventas</th></tr></thead><tbody>
+        ${R.prods.map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.n)}</td><td>${p.u}</td><td>${money(p.v)}</td><td>${R.itemsTotal ? (p.v / R.itemsTotal * 100).toFixed(1) : '0.0'}%</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Sin ventas en este periodo.</td></tr>'}
+      </tbody></table></div></div>
+      <div class="card"><h2>Los que menos se venden</h2>
+        ${low.length ? '<ul style="margin:0 0 16px;padding-left:18px">' + low.map(p => `<li>${esc(p.n)}: ${p.u} unidades (${money(p.v)})</li>`).join('') + '</ul>' : '<div class="mut" style="margin-bottom:16px">Sin ventas en este periodo.</div>'}
+        <h2>Sin ventas en el periodo</h2>
+        ${unsold.length ? '<div class="chips">' + unsold.map(p => `<span>${esc(p.name)}</span>`).join('') + '</div>' : '<div class="mut">Todos los productos activos tuvieron ventas.</div>'}
+      </div>
+    </div>
+    <div class="card"><h2>Detalle por ${GN[S.g].toLowerCase()}</h2><div class="wrap tall"><table style="min-width:0"><thead><tr><th>Periodo</th><th>Pedidos</th><th>Ventas</th><th>Ticket promedio</th></tr></thead><tbody>
+      ${R.bk.map(b => `<tr><td>${esc(b.label)}</td><td>${b.n}</td><td>${money(b.v)}</td><td>${money(b.n ? b.v / b.n : 0)}</td></tr>`).join('')}
+      <tr><td><b>Total</b></td><td><b>${R.cur.length}</b></td><td><b>${money(R.total)}</b></td><td><b>${money(R.ticket)}</b></td></tr>
+    </tbody></table></div></div>
+  </div>`;
+
+  Chart.defaults.color = css('--mut'); Chart.defaults.borderColor = css('--line');
+  Chart.defaults.font.family = '"IBM Plex Sans", system-ui, sans-serif';
+  const isV = S.m === 'ventas', val = x => isV ? x.v : x.n, fm = x => isV ? money(x) : x + ' pedidos';
+  const bar = (id, labels, data, color) => mk(id, {type:'bar', data:{labels, datasets:[{data, backgroundColor:color, borderRadius:4}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c => fm(c.parsed.y)}}},
+      scales:{y:{beginAtZero:true, ticks:{precision:0, callback:v => isV ? cmp(v) : v}}}}});
+  bar('c_bar', R.bk.map(b => b.label), R.bk.map(val), PAL[0]);
+  bar('c_hour', R.hours.map((_, h) => h + ':00'), R.hours.map(val), PAL[2]);
+  bar('c_wd', DIAS, R.wd.map(val), PAL[1]);
+  fillDonut('prod', R.prods, 8); fillDonut('cat', R.cats, 8); fillDonut('ch', R.chs, 8); fillDonut('pm', R.pms, 8);
+}
+
+function exportStats(){
+  const R = lastCalc;
+  if (!R || !R.cur.length){ alert('No hay datos para exportar en este periodo.'); return; }
+  const wb = XLSX.utils.book_new();
+  const add = (n, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{Aviso:'Sin datos'}]), n);
+  const pc = (v, t) => t ? +(v / t * 100).toFixed(1) : 0;
+  add('Resumen', [{Desde:ymd(R.a), Hasta:ymd(R.b), Ventas:R.total, Pedidos:R.cur.length, 'Ticket promedio':Math.round(R.ticket), 'Unidades vendidas':R.units, Cancelados:R.canc}]);
+  add('Por periodo', R.bk.map(b => ({Periodo:b.label, Pedidos:b.n, Ventas:b.v, 'Ticket promedio':b.n ? Math.round(b.v / b.n) : 0})));
+  add('Productos', R.prods.map(p => ({Producto:p.n, Unidades:p.u, Ventas:p.v, '% de ventas':pc(p.v, R.itemsTotal)})));
+  add('Categorias', R.cats.map(p => ({Categoria:p.n, Unidades:p.u, Ventas:p.v, '% de ventas':pc(p.v, R.itemsTotal)})));
+  add('Canales', R.chs.map(p => ({Canal:p.n, Pedidos:p.u, Ventas:p.v, '% de ventas':pc(p.v, R.total)})));
+  add('Pagos', R.pms.map(p => ({Metodo:p.n, Pedidos:p.u, Ventas:p.v, '% de ventas':pc(p.v, R.total)})));
+  add('Por hora', R.hours.map((h, i) => ({Hora:i + ':00', Pedidos:h.n, Ventas:h.v})));
+  add('Por dia de semana', R.wd.map((h, i) => ({Dia:DIAS[i], Pedidos:h.n, Ventas:h.v})));
+  XLSX.writeFile(wb, 'estadisticas_' + ymd(R.a) + '_a_' + ymd(R.b) + '.xlsx');
+}
+
+init();
+</script>
+</body>
+</html>
